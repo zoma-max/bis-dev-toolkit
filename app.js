@@ -1,6 +1,8 @@
 /* Monetag integration: leave disabled until your approved Zone IDs are available. */
 const MONETAG_CONFIG = {
   enabled: false,
+  directLink: "https://uplcm.com/4/12550391",
+  directLinkEnabled: true,
   inPagePushZoneId: "",
   vignetteZoneId: "",
   bannerZoneId: ""
@@ -14,6 +16,41 @@ const grades = { A:4, "A-":3.7, "B+":3.3, B:3, "B-":2.7, "C+":2.3, C:2, "C-":1.7
 const gradeOptions = Object.keys(grades).map(g => `<option value="${g}">${g} — ${grades[g].toFixed(1)}</option>`).join("");
 const $ = s => document.querySelector(s);
 
+function isValidExternalUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function openDirectLink() {
+  const url = (MONETAG_CONFIG.directLink || "").trim();
+  if (!MONETAG_CONFIG.directLinkEnabled || !isValidExternalUrl(url)) return;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function initDirectLinkButtons() {
+  const directLink = (MONETAG_CONFIG.directLink || "").trim();
+  const active = MONETAG_CONFIG.directLinkEnabled && isValidExternalUrl(directLink);
+
+  document.querySelectorAll("[data-monetag-direct-link]").forEach(el => {
+    if (!active) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    if (el.tagName === "A") {
+      el.href = directLink;
+      el.target = "_blank";
+      el.rel = "noopener noreferrer";
+    } else {
+      el.addEventListener("click", openDirectLink);
+    }
+  });
+}
+
 function initAds() {
   // Reserved containers maintain their dimensions. With empty IDs and enabled=false they remain inert.
   document.querySelectorAll("[data-ad-slot]").forEach(slot => {
@@ -24,6 +61,7 @@ function initAds() {
     // Keep it scoped to this container; never add forced clicks, redirects, or fake traffic.
     slot.dataset.zoneId = zoneId;
   });
+  initDirectLinkButtons();
 }
 function addCourse(name="", credits="3", grade="A") {
   const row = document.createElement("div"); row.className = "course-row";
